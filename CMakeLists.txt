@@ -51,6 +51,19 @@ pond_add_version_library(ScreenCapVersion)
 target_link_libraries(screencap PRIVATE ScreenCapVersion)
 target_include_directories(screencap SYSTEM PRIVATE ThirdParty/stb)
 
+# `screencap docs` prints this file, built into the binary so the docs and the program cannot drift apart.
+set(agentDocsPath ${CMAKE_CURRENT_SOURCE_DIR}/docs/AgentDocs.md)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${agentDocsPath})
+file(READ ${agentDocsPath} agentDocs)
+file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/generated/AgentDocs.h @ONLY CONTENT
+        "#pragma once\n\nnamespace screencap\n{\nconstexpr auto agentDocs = R\"agent_docs(@agentDocs@)agent_docs\";\n}\n")
+target_include_directories(screencap PRIVATE ${CMAKE_BINARY_DIR}/generated)
+
+enable_testing()
+add_test(NAME DocsCommandPrintsAgentDocs
+        COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:screencap> -DEXPECTED_DOCS=${agentDocsPath}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckDocsCommand.cmake)
+
 if (APPLE)
     # A bundle, so macOS privacy grants (TCC) and tccutil know screencap by its bundle id.
     set_target_properties(screencap PROPERTIES
@@ -82,5 +95,4 @@ else ()
     file(READ ${linuxSetupScriptPath} linuxSetupScript)
     file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/generated/LinuxSetupScript.h @ONLY CONTENT
             "#pragma once\n\nnamespace screencap\n{\nconstexpr auto linuxSetupScript = R\"setup_script(@linuxSetupScript@)setup_script\";\n}\n")
-    target_include_directories(screencap PRIVATE ${CMAKE_BINARY_DIR}/generated)
 endif ()

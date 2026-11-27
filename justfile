@@ -12,6 +12,10 @@ build:
     cmake -S . -B {{build_dir}} -G Ninja -DCMAKE_BUILD_TYPE=Release
     cmake --build {{build_dir}}
 
+[doc('Build, then run every test')]
+test: build
+    ctest --test-dir {{build_dir}} --output-on-failure
+
 [doc('Build, then copy screencap to ~/.local/bin')]
 install: build
     bash scripts/install.sh {{build_dir}}
